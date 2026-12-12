@@ -54,3 +54,10 @@ emails, home paths, usernames and non-VM IPs. See `SECURITY.md`. Run
 `python scripts/check_before_publish.py` before sharing.
 
 MIT License. (c) 2026 Stealth0x.
+
+## Verified on real QNX 8.0
+
+QNX SDP 8.0, QEMU x86_64 VM:
+
+- All target C programs compile with `qcc -Vgcc_ntox86_64 -Wall -Wextra` with no warnings.
+- `odometer_bad` showed corruption at crash point #1, with 0 of 3 values durable; `odometer_good` survived all 25 crash states, with 3 of 3 values durable.
