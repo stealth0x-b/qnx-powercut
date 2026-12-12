@@ -61,3 +61,5 @@ QNX SDP 8.0, QEMU x86_64 VM:
 
 - All target C programs compile with `qcc -Vgcc_ntox86_64 -Wall -Wextra` with no warnings.
 - `odometer_bad` showed corruption at crash point #1, with 0 of 3 values durable; `odometer_good` survived all 25 crash states, with 3 of 3 values durable.
+
+Measurement note: the QNX 8.0 VM ran in QEMU with CPU emulation (no KVM acceleration), so absolute timings differ from real hardware; verdicts and pass/fail results are what is verified.
