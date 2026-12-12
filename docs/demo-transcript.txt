@@ -1,0 +1,42 @@
+
+$ ssh qnx 'uname -sr'
+QNX 8.0.0
+
+$ ssh qnx './odometer_bad  /data/d1 bad.log    # rewrites odometer in place, no fsync'
+
+$ ssh qnx './odometer_good /data/d2 good.log   # temp file + fsync + rename + dir fsync'
+     12 /tmp/pc/bad.log
+     21 /tmp/pc/good.log
+     33 total
+
+$ head -4 bad.log
+{"op":"open","path":"odometer.csv","offset":0,"length":0}
+{"op":"truncate","path":"odometer.csv","offset":0,"length":0}
+{"op":"write","path":"odometer.csv","offset":0,"length":5,"data":"313030300a"}
+{"op":"close","path":"odometer.csv","offset":0,"length":0}
+
+$ python -m powercut check --log bad.log --target odometer.csv --checker monotonic
+CORRUPTS: first failure at crash point #1 (odometer.csv present but empty (torn write)); durable 0/3
+**Verdict: CORRUPTS DATA**
+
+If power is cut right after operation #1, the data is corrupt: odometer.csv present but empty (torn write). The app does not write odometer.csv in a power-safe way.
+
+- crash states checked: 41
+- first failing crash point: 1
+- values written to odometer.csv: 3; made power-safe (fsync): 0
+
+**3 of 3 saved values can vanish on a power cut** because they were never flushed to storage.
+
+## Fix
+Write a temp file, `fsync` it, `rename` it over the target, then `fsync` the directory. Never rewrite the live file in place without `fsync`.
+
+$ python -m powercut check --log good.log --target odometer.csv --checker monotonic
+SURVIVES: all 25 crash states OK; durable 3/3
+**Verdict: SURVIVES**
+
+Every one of the 25 crash points left the data usable. This app survives a sudden power cut.
+
+- crash states checked: 25
+- first failing crash point: -
+- values written to odometer.csv: 3; made power-safe (fsync): 3
+
